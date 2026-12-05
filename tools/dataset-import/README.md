@@ -15,7 +15,13 @@ python -m venv .venv
 
 `run_notebook.py` runs notebook cells [20], [22], [23], [24], [26] and [34] unchanged (Colab upload is faked; plots go to the Agg backend). Outputs:
 - `out/enriched.json`: 700 rows + derived values (RF F-R, SBERT sims, regression prediction)
-- `out/golden.json`: the notebook's tables/numbers, used as the fixture for `backend/src/datasets/analytics.spec.ts`
+- `out/golden.json`: the notebook's tables/numbers
+
+`out/` holds real data (names, interaction text) and is gitignored. The test fixtures are made **without personal data**:
+
+```bash
+.venv/Scripts/python make_fixture.py "<dataset - R.xlsx>" out ../../backend/src/datasets/__fixtures__
+```
 
 The script fails if the key values do not match the notebook (QA 0.8691, AF 0.8219, FR 0.8373, H→H→H 620, Sankey 672/28, …).
 
