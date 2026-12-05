@@ -4,6 +4,7 @@ import { PrismaService } from '../common/prisma';
 import { CreateDatasetLabelDto, QueryDatasetExportDto } from './dto';
 import * as csv from 'fast-csv';
 import * as ExcelJS from 'exceljs';
+import { computeAnalytics, DatasetAnalytics } from './analytics';
 
 export interface DatasetRow {
   Log: string;
@@ -842,6 +843,11 @@ export class DatasetsService {
       return DATASET_COLUMNS.join(',') + '\n';
     }
     return csv.writeToString(rows, { headers: DATASET_COLUMNS as string[] });
+  }
+
+  /** Analitik tab "Analisis" (port agregasi notebook ARJUNA-Net). */
+  async getAnalytics(query: QueryDatasetExportDto): Promise<DatasetAnalytics> {
+    return computeAnalytics(await this.buildDatasetRowsWithMeta(query));
   }
 
   /**

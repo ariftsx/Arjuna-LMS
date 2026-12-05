@@ -67,7 +67,10 @@ export class QueryDatasetExportDto {
 
   /** Hanya baris dengan jawaban, feedback, dan reaksi terisi. */
   @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true' || value === '1')
+  @Transform(({ obj, key }) => {
+    const raw = obj[key];
+    return raw === true || raw === 'true' || raw === '1';
+  })
   @IsBoolean()
   completeOnly?: boolean;
 }

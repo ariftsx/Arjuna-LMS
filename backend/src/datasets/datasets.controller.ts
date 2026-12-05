@@ -34,6 +34,11 @@ export class DatasetsController {
     return this.datasetsService.getSummary();
   }
 
+  @Get('analytics')
+  async getAnalytics(@Query() query: QueryDatasetExportDto) {
+    return this.datasetsService.getAnalytics(query);
+  }
+
   @Get('threads')
   async getThreads(
     @Query('courseId') courseId?: string,
