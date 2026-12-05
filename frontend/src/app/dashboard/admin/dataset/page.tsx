@@ -37,13 +37,16 @@ import {
   Smile,
   Heart,
   Target,
+  BarChart3,
 } from "lucide-react";
 import { DonutChart, StatGauge } from "@/components/charts";
+import { AnalysisTab } from "@/components/dataset-analysis/AnalysisTab";
 
 export default function AdminDatasetPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"export" | "manage">("export");
+  const [activeTab, setActiveTab] = useState<"export" | "manage" | "analysis">("export");
+  const [completeOnly, setCompleteOnly] = useState(false);
 
   useEffect(() => {
     if (!authLoading && user && user.role !== "ADMIN") {
@@ -59,7 +62,7 @@ export default function AdminDatasetPage() {
 
   // Tab 1: Export & Preview State
   const [previewRows, setPreviewRows] = useState<any[]>([]);
-  const [downloading, setDownloading] = useState<"csv" | "json" | null>(null);
+  const [downloading, setDownloading] = useState<"csv" | "json" | "xlsx" | null>(null);
 
   // Tab 2: Label Management State
   const [threadsList, setThreadsList] = useState<any[]>([]);
@@ -171,10 +174,10 @@ export default function AdminDatasetPage() {
     }
   }
 
-  const handleDownload = async (format: "csv" | "json") => {
+  const handleDownload = async (format: "csv" | "json" | "xlsx") => {
     setDownloading(format);
     try {
-      const url = datasetsApi.exportUrl(selectedCourse || undefined, format);
+      const url = datasetsApi.exportUrl(selectedCourse || undefined, format, completeOnly);
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Gagal mengunduh dataset");
 
@@ -189,10 +192,10 @@ export default function AdminDatasetPage() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(downloadUrl);
-      showNotification("success", `Dataset .${format.toUpperCase()} 18 Label berhasil diunduh.`);
+      showNotification("success", `Dataset .${format.toUpperCase()} (21 kolom) berhasil diunduh.`);
     } catch (err) {
       console.error("Download error:", err);
-      window.open(datasetsApi.exportUrl(selectedCourse || undefined, format), "_blank");
+      window.open(datasetsApi.exportUrl(selectedCourse || undefined, format, completeOnly), "_blank");
     } finally {
       setDownloading(null);
     }
@@ -410,7 +413,7 @@ export default function AdminDatasetPage() {
               Pusat Dataset & Studio Label Interaksi
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-[#ebd09e]/80 max-w-3xl leading-relaxed">
-              Mengekstrak data interaksi dosen–mahasiswa ke dalam 18 Label terstandarisasi. Seluruh parameter label terisi dari input manual refleksi opini maupun otomatis via NLP heuristics.
+              Mengekstrak data interaksi dosen–mahasiswa ke dalam 21 kolom terstandarisasi (format dataset riset ARJUNA-Net). Seluruh parameter label terisi dari input manual refleksi opini maupun otomatis via NLP heuristics.
             </p>
           </div>
 
@@ -438,7 +441,7 @@ export default function AdminDatasetPage() {
               className="glass-button-primary flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold shadow-lg"
             >
               <Download className="h-4 w-4" />
-              <span>{downloading === "csv" ? "Mengunduh..." : "Ekspor CSV 18 Label"}</span>
+              <span>{downloading === "csv" ? "Mengunduh..." : "Ekspor CSV 21 Kolom"}</span>
             </button>
           </div>
         </div>
@@ -628,7 +631,7 @@ export default function AdminDatasetPage() {
             }`}
           >
             <Download className="h-4 w-4" />
-            <span>Ekspor & Pratinjau Dataset (18 Label)</span>
+            <span>Ekspor & Pratinjau Dataset (21 Kolom)</span>
           </button>
 
           <button
@@ -642,10 +645,33 @@ export default function AdminDatasetPage() {
             <Sliders className="h-4 w-4" />
             <span>Studio Manajemen & Anotasi Label</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab("analysis")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+              activeTab === "analysis"
+                ? "bg-[#C9A05C] text-[#0A3266] shadow-md"
+                : "text-slate-600 dark:text-[#ebd09e]/80 hover:text-[#0A3266] dark:hover:text-[#FBF8F3]"
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Analisis</span>
+          </button>
         </div>
 
         {/* Global Filter Mata Kuliah */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          {activeTab !== "manage" && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 dark:text-[#ebd09e]/85">
+              <input
+                type="checkbox"
+                checked={completeOnly}
+                onChange={(e) => setCompleteOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#C9A05C]"
+              />
+              Hanya interaksi lengkap
+            </label>
+          )}
           <Filter className="h-4 w-4 text-[#C9A05C]" />
           <select
             value={selectedCourse}
@@ -670,7 +696,7 @@ export default function AdminDatasetPage() {
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          TAB 1: EKSPOR & PRATINJAU DATASET (18 Label)
+          TAB 1: EKSPOR & PRATINJAU DATASET (21 Kolom)
       ═══════════════════════════════════════════════════════════════════ */}
       {activeTab === "export" && (
         <div className="space-y-8 animate-in fade-in duration-300">
@@ -683,22 +709,56 @@ export default function AdminDatasetPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-[#0A3266] dark:text-[#FBF8F3]">
-                    Ekspor Dataset Penelitian (18 Label Otomatis)
+                    Ekspor Dataset Penelitian (21 Kolom)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-[#ebd09e]/80">
-                    File CSV / JSON bergaransi 100% lengkap dengan 18 parameter Label yang siap diolah model AI.
+                    File Excel / CSV / JSON dengan 21 kolom persis format dataset riset (termasuk skor SUS) yang siap diolah model AI.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* CSV 18 Label Export Card */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {/* XLSX Export Card (format persis dataset riset) */}
+              <div className="glass-card flex flex-col justify-between rounded-2xl p-6 border-l-4 border-l-[#0A3266] dark:border-l-[#ebd09e]">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="rounded-xl bg-[#0A3266]/15 dark:bg-[#ebd09e]/15 px-3 py-1 text-xs font-bold text-[#0A3266] dark:text-[#ebd09e] border border-[#0A3266]/30 dark:border-[#ebd09e]/40">
+                      Format Riset: Excel (21 Kolom)
+                    </span>
+                    <FileSpreadsheet className="h-5 w-5 text-[#0A3266] dark:text-[#ebd09e]" />
+                  </div>
+                  <h4 className="text-base font-bold text-[#0A3266] dark:text-[#FBF8F3]">
+                    Dataset ARJUNA-Net (.XLSX)
+                  </h4>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#ebd09e]/85 font-medium">
+                    Satu sheet, 21 kolom, urutan & nama kolom persis file dataset riset (termasuk Lecturer_SUS, Student_SUS, Emotion_Recognition). Siap dibuka di notebook ARJUNA_Net-R.
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleDownload("xlsx")}
+                  disabled={downloading === "xlsx"}
+                  className="glass-button-primary mt-6 flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-extrabold shadow-lg"
+                >
+                  {downloading === "xlsx" ? (
+                    <span className="flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4 animate-spin" /> Menyiapkan Excel...
+                    </span>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4" />
+                      <span>Unduh Dataset .XLSX (21 Kolom)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* CSV 21 Kolom Export Card */}
               <div className="glass-card flex flex-col justify-between rounded-2xl p-6 border-l-4 border-l-[#C9A05C]">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <span className="rounded-xl bg-[#C9A05C]/20 px-3 py-1 text-xs font-bold text-[#8c6828] dark:text-[#ebd09e] border border-[#C9A05C]/40">
-                      Format Utama: CSV (18 Label)
+                      Format: CSV (21 Kolom)
                     </span>
                     <FileSpreadsheet className="h-5 w-5 text-[#C9A05C]" />
                   </div>
@@ -706,7 +766,7 @@ export default function AdminDatasetPage() {
                     Dataset Standar ARJUNA-Net (.CSV)
                   </h4>
                   <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#ebd09e]/85 font-medium">
-                    Tabel baris-per-jawaban 18 Label terstandarisasi dengan data label lengkap yang siap dimuat oleh Python Pandas, PyTorch DataLoader, atau scikit-learn.
+                    Tabel baris-per-jawaban 21 kolom terstandarisasi dengan data label lengkap yang siap dimuat oleh Python Pandas, PyTorch DataLoader, atau scikit-learn.
                   </p>
                 </div>
 
@@ -722,7 +782,7 @@ export default function AdminDatasetPage() {
                   ) : (
                     <>
                       <Download className="h-4 w-4" />
-                      <span>Unduh Dataset .CSV (18 Label)</span>
+                      <span>Unduh Dataset .CSV (21 Kolom)</span>
                     </>
                   )}
                 </button>
@@ -774,7 +834,7 @@ export default function AdminDatasetPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-[#0A3266] dark:text-[#FBF8F3]">
-                    Pratinjau Data Mentah & Riwayat Interaksi Forum (18 Label)
+                    Pratinjau Data Mentah & Riwayat Interaksi Forum (21 Kolom)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-[#ebd09e]/80">
                     Menampilkan {previewRows.length} baris rekaman interaksi & balasan forum lengkap dengan kolom Log, Lecturer_Opinion, Student_Opinion, Lecturer_Sentiment, Student_Sentiment, dan 6 label semantik/emosi otomatis.
@@ -963,7 +1023,7 @@ export default function AdminDatasetPage() {
             <div className="flex items-center gap-3 mb-4">
               <Info className="h-5 w-5 text-[#C9A05C]" />
               <h3 className="text-base font-bold text-[#0A3266] dark:text-[#FBF8F3]">
-                Spesifikasi Pemetaan 18 Label Dataset ARJUNA-Net
+                Spesifikasi Pemetaan 21 Kolom Dataset ARJUNA-Net
               </h3>
             </div>
 
@@ -1118,11 +1178,35 @@ export default function AdminDatasetPage() {
                   </tr>
                   <tr className="bg-[#C9A05C]/10 dark:bg-[#C9A05C]/15">
                     <td className="py-2 px-3 font-mono font-bold">18</td>
+                    <td className="py-2 px-3 font-bold text-[#0A3266] dark:text-[#ebd09e]">Lecturer_SUS</td>
+                    <td className="py-2 px-3 font-mono">Float (0 - 100)</td>
+                    <td className="py-2 px-3">User.susScore (Dosen)</td>
+                    <td className="py-2 px-3"><span className="text-[#C9A05C] font-extrabold">Import Dataset / Admin</span></td>
+                    <td className="py-2 px-3">Skor System Usability Scale dosen</td>
+                  </tr>
+                  <tr className="bg-[#C9A05C]/10 dark:bg-[#C9A05C]/15">
+                    <td className="py-2 px-3 font-mono font-bold">19</td>
+                    <td className="py-2 px-3 font-bold text-[#0A3266] dark:text-[#ebd09e]">Student_SUS</td>
+                    <td className="py-2 px-3 font-mono">Float (0 - 100)</td>
+                    <td className="py-2 px-3">User.susScore (Mahasiswa)</td>
+                    <td className="py-2 px-3"><span className="text-[#C9A05C] font-extrabold">Import Dataset / Admin</span></td>
+                    <td className="py-2 px-3">Skor System Usability Scale mahasiswa</td>
+                  </tr>
+                  <tr className="bg-[#C9A05C]/10 dark:bg-[#C9A05C]/15">
+                    <td className="py-2 px-3 font-mono font-bold">20</td>
                     <td className="py-2 px-3 font-bold text-[#0A3266] dark:text-[#ebd09e]">Interaction_Quality</td>
                     <td className="py-2 px-3 font-mono">Float (0.0 - 1.0)</td>
                     <td className="py-2 px-3">DatasetLabel / NLP Engine</td>
                     <td className="py-2 px-3"><span className="text-[#C9A05C] font-extrabold">Terisi Otomatis / Manual</span></td>
                     <td className="py-2 px-3">Skor agregat kualitas diskusi pembelajaran ARJUNA-Net</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono font-bold">21</td>
+                    <td className="py-2 px-3 font-bold text-[#0A3266] dark:text-[#FBF8F3]">Emotion_Recognition</td>
+                    <td className="py-2 px-3 font-mono">String</td>
+                    <td className="py-2 px-3">(cadangan)</td>
+                    <td className="py-2 px-3"><span className="text-slate-500 font-semibold">Kosong</span></td>
+                    <td className="py-2 px-3">Kolom cadangan sesuai dataset riset (belum diisi)</td>
                   </tr>
                 </tbody>
               </table>
@@ -1134,6 +1218,10 @@ export default function AdminDatasetPage() {
       {/* ═══════════════════════════════════════════════════════════════════
           TAB 2: STUDIO MANAJEMEN & ANOTASI LABEL DATASET
       ═══════════════════════════════════════════════════════════════════ */}
+      {activeTab === "analysis" && (
+        <AnalysisTab courseId={selectedCourse || undefined} completeOnly={completeOnly} />
+      )}
+
       {activeTab === "manage" && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Controls Bar */}
@@ -1441,7 +1529,7 @@ export default function AdminDatasetPage() {
               <div className="flex items-center justify-between gap-4">
                 <h4 className="text-xs font-bold text-[#0A3266] dark:text-[#ebd09e] uppercase tracking-wider flex items-center gap-1.5">
                   <Sliders className="h-3.5 w-3.5 text-[#C9A05C]" />
-                  <span>Atur 8 Parameter Label Dataset (18 Label Total)</span>
+                  <span>Atur 8 Parameter Label Dataset (21 Kolom Total)</span>
                 </h4>
 
                 <button

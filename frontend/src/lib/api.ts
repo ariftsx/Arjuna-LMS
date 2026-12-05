@@ -1,3 +1,5 @@
+import type { DatasetAnalytics } from "@/components/dataset-analysis/types";
+
 export function getApiBaseUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -361,6 +363,17 @@ export const opinions = {
 export const datasets = {
   getSummary: () => request("/admin/dataset/summary"),
 
+  /** Analitik tab "Analisis" (port agregasi notebook ARJUNA-Net). */
+  getAnalytics: (opts: { courseId?: string; completeOnly?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.courseId) params.append("courseId", opts.courseId);
+    if (opts.completeOnly) params.append("completeOnly", "true");
+    const qs = params.toString();
+    return request<DatasetAnalytics>(`/admin/dataset/analytics${qs ? `?${qs}` : ""}`, {
+      timeoutMs: 60000,
+    });
+  },
+
   getPreview: (courseId?: string) => {
     const params = new URLSearchParams();
     if (courseId) params.append("courseId", courseId);
@@ -368,10 +381,15 @@ export const datasets = {
     return request<{ data: any[] }>(`/admin/dataset/export?${params.toString()}`);
   },
 
-  exportUrl: (courseId?: string, format: "csv" | "json" = "csv") => {
+  exportUrl: (
+    courseId?: string,
+    format: "csv" | "json" | "xlsx" = "csv",
+    completeOnly = false,
+  ) => {
     const params = new URLSearchParams();
     if (courseId) params.append("courseId", courseId);
     params.append("format", format);
+    if (completeOnly) params.append("completeOnly", "true");
     const apiBase = getApiBaseUrl();
     return `${apiBase}/admin/dataset/export?${params.toString()}`;
   },
