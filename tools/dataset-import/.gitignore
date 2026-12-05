@@ -1,0 +1,4 @@
+.venv/
+out/
+work/
+__pycache__/

@@ -58,6 +58,7 @@ model User {
   email          String   @unique
   passwordHash   String   @map("password_hash")
   role           Role
+  susScore       Float?   @map("sus_score")
   createdByAdmin String?  @map("created_by_admin_id")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -357,6 +358,7 @@ model Thread {
   messages  ThreadMessage[]
   opinions  Opinion[]
   labels    DatasetLabel[]
+  datasetRecords DatasetRecord[]
 
   @@index([courseId])
   @@map("threads")
@@ -448,4 +450,49 @@ model AuditLog {
   @@index([actorId])
   @@index([entity, entityId])
   @@map("audit_logs")
+}
+
+// Baris dataset riset hasil import (verbatim 21 kolom + nilai turunan notebook ARJUNA-Net)
+model DatasetRecord {
+  id                 String   @id @default(cuid())
+  threadId           String   @map("thread_id")
+  rowIndex           Int      @map("row_index")
+  answerMessageId    String?  @map("answer_message_id")
+  feedbackMessageId  String?  @map("feedback_message_id")
+  reactionMessageId  String?  @map("reaction_message_id")
+  log                String
+  courseCode         String   @map("course_code")
+  lecturerName       String   @map("lecturer_name")
+  studentName        String   @map("student_name")
+  question           String
+  answer             String
+  feedback           String
+  reaction           String
+  lecturerOpinion    String   @map("lecturer_opinion")
+  studentOpinion     String   @map("student_opinion")
+  qaRelevance        Float?   @map("qa_relevance")
+  afRelevance        Float?   @map("af_relevance")
+  feedbackNovelty    Float?   @map("feedback_novelty")
+  lecturerSentiment  String   @map("lecturer_sentiment")
+  studentSentiment   String   @map("student_sentiment")
+  lecturerEmotion    String   @map("lecturer_emotion")
+  studentEmotion     String   @map("student_emotion")
+  lecturerSus        Float?   @map("lecturer_sus")
+  studentSus         Float?   @map("student_sus")
+  interactionQuality Float?   @map("interaction_quality")
+  emotionRecognition String?  @map("emotion_recognition")
+  frRelevance        Float?   @map("fr_relevance")
+  sbertQa            Float?   @map("sbert_qa")
+  sbertAf            Float?   @map("sbert_af")
+  sbertFr            Float?   @map("sbert_fr")
+  sbertPredicted     Float?   @map("sbert_predicted")
+  notebookDerived    Json?    @map("notebook_derived")
+  importBatch        String   @map("import_batch")
+  importedAt         DateTime @default(now()) @map("imported_at")
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([rowIndex])
+  @@map("dataset_records")
 }
