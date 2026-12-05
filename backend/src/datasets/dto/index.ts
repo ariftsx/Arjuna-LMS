@@ -1,4 +1,6 @@
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsOptional,
   IsNumber,
   IsString,
@@ -61,5 +63,11 @@ export class QueryDatasetExportDto {
 
   @IsOptional()
   @IsString()
-  format?: 'csv' | 'json';
+  format?: 'csv' | 'json' | 'xlsx';
+
+  /** Hanya baris dengan jawaban, feedback, dan reaksi terisi. */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === '1')
+  @IsBoolean()
+  completeOnly?: boolean;
 }

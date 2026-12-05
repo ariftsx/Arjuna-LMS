@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { MessageType, LabelSource } from '@prisma/client';
+import { MessageType, LabelSource, DatasetRecord } from '@prisma/client';
 import { PrismaService } from '../common/prisma';
 import { CreateDatasetLabelDto, QueryDatasetExportDto } from './dto';
 import * as csv from 'fast-csv';
@@ -22,7 +22,68 @@ export interface DatasetRow {
   Student_Sentiment: string;
   Lecturer_Emotion: string;
   Student_Emotion: string;
+  Lecturer_SUS: number | '';
+  Student_SUS: number | '';
   Interaction_Quality: string | number;
+  Emotion_Recognition: string;
+}
+
+/** Urutan 21 kolom persis seperti dataset riset `arjuna_dataset_all_2026-08-24 - R.xlsx`. */
+export const DATASET_COLUMNS: (keyof DatasetRow)[] = [
+  'Log',
+  'Course_ID',
+  'Lecturer_ID',
+  'Student_ID',
+  'Lecturer_Question',
+  'Student_Answer',
+  'Lecturer_Feedback',
+  'Student_Reaction',
+  'Lecturer_Opinion',
+  'Student_Opinion',
+  'Q-A_Relevance',
+  'A-F_Relevance',
+  'Feedback_Novalty',
+  'Lecturer_Sentiment',
+  'Student_Sentiment',
+  'Lecturer_Emotion',
+  'Student_Emotion',
+  'Lecturer_SUS',
+  'Student_SUS',
+  'Interaction_Quality',
+  'Emotion_Recognition',
+];
+
+export interface DatasetRowItem {
+  row: DatasetRow;
+  /** Baris dataset riset hasil import (null untuk baris live dari forum). */
+  record: DatasetRecord | null;
+}
+
+/** Ubah record import menjadi baris dataset verbatim. */
+export function recordToRow(r: DatasetRecord): DatasetRow {
+  return {
+    Log: r.log,
+    Course_ID: r.courseCode,
+    Lecturer_ID: r.lecturerName,
+    Student_ID: r.studentName,
+    Lecturer_Question: r.question,
+    Student_Answer: r.answer,
+    Lecturer_Feedback: r.feedback,
+    Student_Reaction: r.reaction,
+    Lecturer_Opinion: r.lecturerOpinion,
+    Student_Opinion: r.studentOpinion,
+    'Q-A_Relevance': r.qaRelevance ?? '',
+    'A-F_Relevance': r.afRelevance ?? '',
+    Feedback_Novalty: r.feedbackNovelty ?? '',
+    Lecturer_Sentiment: r.lecturerSentiment,
+    Student_Sentiment: r.studentSentiment,
+    Lecturer_Emotion: r.lecturerEmotion,
+    Student_Emotion: r.studentEmotion,
+    Lecturer_SUS: r.lecturerSus ?? '',
+    Student_SUS: r.studentSus ?? '',
+    Interaction_Quality: r.interactionQuality ?? '',
+    Emotion_Recognition: r.emotionRecognition ?? '',
+  };
 }
 
 export interface ComputedAutoLabels {
@@ -275,6 +336,15 @@ export class DatasetsService {
    * Lecturer_ID and Student_ID use names, and Log details the interaction.
    */
   async buildDatasetRows(query: QueryDatasetExportDto): Promise<DatasetRow[]> {
+    const items = await this.buildDatasetRowsWithMeta(query);
+    return items.map((i) => i.row);
+  }
+
+  /**
+   * Seperti buildDatasetRows, tetapi menyertakan record dataset riset (jika ada) per baris.
+   * Urutan: semua record import (urut rowIndex), lalu baris live dari traversal forum.
+   */
+  async buildDatasetRowsWithMeta(query: QueryDatasetExportDto): Promise<DatasetRowItem[]> {
     const where: any = {};
     if (query.courseId) {
       where.courseId = query.courseId;
@@ -289,10 +359,10 @@ export class DatasetsService {
             code: true,
             name: true,
             lecturerId: true,
-            lecturer: { select: { id: true, name: true, email: true } },
+            lecturer: { select: { id: true, name: true, email: true, susScore: true } },
             enrollments: {
               include: {
-                student: { select: { id: true, name: true, email: true } },
+                student: { select: { id: true, name: true, email: true, susScore: true } },
               },
             },
           },
@@ -302,7 +372,7 @@ export class DatasetsService {
         },
         messages: {
           include: {
-            author: { select: { id: true, name: true, email: true, role: true } },
+            author: { select: { id: true, name: true, email: true, role: true, susScore: true } },
             parent: {
               include: {
                 author: { select: { id: true, name: true, role: true } },
@@ -321,10 +391,14 @@ export class DatasetsService {
           take: 1,
           orderBy: { labeledAt: 'desc' },
         },
+        datasetRecords: {
+          orderBy: { rowIndex: 'asc' },
+        },
       },
       orderBy: { openedAt: 'asc' },
     });
 
+    const recordItems: DatasetRowItem[] = [];
     const rows: DatasetRow[] = [];
 
     for (const thread of threads) {
@@ -343,6 +417,26 @@ export class DatasetsService {
       const rootQuestionText = rootQuestionMsg ? this.cleanText(rootQuestionMsg.body) : '';
 
       const processedMessageIds = new Set<string>();
+
+      // Dataset riset hasil import: keluarkan verbatim, dan tandai pesan-pesannya sudah diproses
+      // agar traversal hanya menghasilkan baris untuk pesan baru di thread ini.
+      const threadRecords: DatasetRecord[] = (thread as any).datasetRecords || [];
+      for (const rec of threadRecords) {
+        recordItems.push({ row: recordToRow(rec), record: rec });
+        for (const id of [rec.answerMessageId, rec.feedbackMessageId, rec.reactionMessageId]) {
+          if (id) processedMessageIds.add(id);
+        }
+      }
+
+      // Peta nama -> skor SUS untuk baris live
+      const susByName = new Map<string, number>();
+      const noteSus = (u: any) => {
+        if (u?.name && typeof u.susScore === 'number') susByName.set(u.name, u.susScore);
+      };
+      noteSus(thread.course.lecturer);
+      (thread.course.enrollments || []).forEach((e: any) => noteSus(e.student));
+      thread.messages.forEach((m: any) => noteSus(m.author));
+      const susOf = (name: string): number | '' => susByName.get(name) ?? '';
 
       // Helper: check if a message is a lecturer feedback / discussion message (any message from lecturer/admin other than QUESTION)
       const isLecturerFeedbackMsg = (m: any) =>
@@ -438,7 +532,10 @@ export class DatasetsService {
           Student_Sentiment: studentSentiment,
           Lecturer_Emotion: lecturerEmotion,
           Student_Emotion: studentEmotion,
+          Lecturer_SUS: susOf(lName),
+          Student_SUS: susOf(sName),
           Interaction_Quality: interactionQuality,
+          Emotion_Recognition: '',
         });
       };
 
@@ -654,7 +751,11 @@ export class DatasetsService {
       }
 
       // 3. Fallback: If thread has NO answers/messages yet, output topic info
-      if (studentAnswers.length === 0 && rows.filter((r) => r.Log.includes(thread.title)).length === 0) {
+      if (
+        threadRecords.length === 0 &&
+        studentAnswers.length === 0 &&
+        rows.filter((r) => r.Log.includes(thread.title)).length === 0
+      ) {
         const targetStudents = (thread.course.enrollments || []).map(
           (e) => e.student || { id: e.studentId, name: 'Mahasiswa Kelas' },
         );
@@ -708,13 +809,27 @@ export class DatasetsService {
             Student_Sentiment: auto.studentSentiment,
             Lecturer_Emotion: lecturerOpinionObj?.emotion || auto.lecturerEmotion,
             Student_Emotion: auto.studentEmotion,
+            Lecturer_SUS: susOf(defaultLecturerName),
+            Student_SUS: susOf(student.name),
             Interaction_Quality: auto.interactionQuality,
+            Emotion_Recognition: '',
           });
         }
       }
     }
 
-    return rows;
+    recordItems.sort((a, b) => (a.record!.rowIndex - b.record!.rowIndex));
+    const all: DatasetRowItem[] = [
+      ...recordItems,
+      ...rows.map((row) => ({ row, record: null })),
+    ];
+
+    if (query.completeOnly) {
+      return all.filter(
+        (i) => !!i.row.Student_Answer && !!i.row.Lecturer_Feedback && !!i.row.Student_Reaction,
+      );
+    }
+    return all;
   }
 
   /**
