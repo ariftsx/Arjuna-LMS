@@ -69,6 +69,17 @@ export class DatasetsController {
       return res.json({ data: rows });
     }
 
+    if (query.format === 'xlsx') {
+      const buffer = await this.datasetsService.exportXlsx(query);
+      const xlsxName = `arjuna_dataset_all_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${xlsxName}"`);
+      return res.send(buffer);
+    }
+
     const csvContent = await this.datasetsService.exportCsv(query);
     const filename = `arjuna_dataset_${new Date().toISOString().slice(0, 10)}.csv`;
 

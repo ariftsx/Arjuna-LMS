@@ -3,6 +3,7 @@ import { MessageType, LabelSource, DatasetRecord } from '@prisma/client';
 import { PrismaService } from '../common/prisma';
 import { CreateDatasetLabelDto, QueryDatasetExportDto } from './dto';
 import * as csv from 'fast-csv';
+import * as ExcelJS from 'exceljs';
 
 export interface DatasetRow {
   Log: string;
@@ -833,35 +834,35 @@ export class DatasetsService {
   }
 
   /**
-   * Convert dataset rows to CSV buffer with 18 columns including Lecturer_Sentiment & Student_Sentiment
+   * Convert dataset rows to CSV (21 kolom, urutan DATASET_COLUMNS)
    */
   async exportCsv(query: QueryDatasetExportDto): Promise<string> {
     const rows = await this.buildDatasetRows(query);
     if (rows.length === 0) {
-      return (
-        [
-          'Log',
-          'Course_ID',
-          'Lecturer_ID',
-          'Student_ID',
-          'Lecturer_Question',
-          'Student_Answer',
-          'Lecturer_Feedback',
-          'Student_Reaction',
-          'Lecturer_Opinion',
-          'Student_Opinion',
-          'Q-A_Relevance',
-          'A-F_Relevance',
-          'Feedback_Novalty',
-          'Lecturer_Sentiment',
-          'Student_Sentiment',
-          'Lecturer_Emotion',
-          'Student_Emotion',
-          'Interaction_Quality',
-        ].join(',') + '\n'
+      return DATASET_COLUMNS.join(',') + '\n';
+    }
+    return csv.writeToString(rows, { headers: DATASET_COLUMNS as string[] });
+  }
+
+  /**
+   * Export dataset ke .xlsx dengan format persis dataset riset (21 kolom, satu sheet
+   * `arjuna_dataset_all_<YYYY-MM-DD>`). Sel kosong ditulis benar-benar kosong.
+   */
+  async exportXlsx(query: QueryDatasetExportDto): Promise<Buffer> {
+    const rows = await this.buildDatasetRows(query);
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(`arjuna_dataset_all_${new Date().toISOString().slice(0, 10)}`);
+    ws.addRow(DATASET_COLUMNS as string[]);
+    for (const row of rows) {
+      ws.addRow(
+        DATASET_COLUMNS.map((c) => {
+          const v = row[c];
+          return v === '' || v === undefined ? null : v;
+        }),
       );
     }
-    return csv.writeToString(rows, { headers: true });
+    const out = await wb.xlsx.writeBuffer();
+    return Buffer.from(out as ArrayBuffer);
   }
 
   /**

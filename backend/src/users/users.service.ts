@@ -249,6 +249,7 @@ export class UsersService {
     if (dto.name !== undefined) dataToUpdate.name = dto.name;
     if (dto.email !== undefined) dataToUpdate.email = dto.email;
     if (dto.role !== undefined) dataToUpdate.role = dto.role;
+    if (dto.susScore !== undefined) dataToUpdate.susScore = dto.susScore;
 
     if (dto.password && dto.password.trim() !== '') {
       dataToUpdate.passwordHash = await this.authService.hashPassword(

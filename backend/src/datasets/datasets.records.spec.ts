@@ -171,6 +171,25 @@ describe('DatasetsService: dataset riset (records import) & 21 kolom', () => {
     expect(prisma.thread.findMany.mock.calls[0][0].where).toEqual({ courseId: 'course-4' });
   });
 
+  it('exportXlsx: header 21 kolom, angka numerik, sel kosong null, nama sheet bertanggal', async () => {
+    const recs = [record(0, { qaRelevance: 0.89, emotionRecognition: null, studentSus: null })];
+    prisma.thread.findMany.mockResolvedValue([importedThread([], recs)]);
+    const buf = await service.exportXlsx({});
+    const ExcelJS = require('exceljs');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const ws = wb.worksheets[0];
+    expect(ws.name).toMatch(/^arjuna_dataset_all_\d{4}-\d{2}-\d{2}$/);
+    const header = (ws.getRow(1).values as any[]).slice(1);
+    expect(header).toEqual(DATASET_COLUMNS);
+    const row = ws.getRow(2);
+    expect(row.getCell(11).value).toBe(0.89); // Q-A_Relevance
+    expect(row.getCell(18).value).toBe(90); // Lecturer_SUS
+    expect(row.getCell(19).value).toBeNull(); // Student_SUS kosong
+    expect(row.getCell(21).value).toBeNull(); // Emotion_Recognition kosong
+    expect(ws.rowCount).toBe(2);
+  });
+
   it('buildDatasetRowsWithMeta menyertakan record untuk baris import dan null untuk baris live', async () => {
     const extra = [msg('ans-new', studentB, 'ANSWER', 'root', 'Jawaban baru', 30)];
     prisma.thread.findMany.mockResolvedValue([importedThread(extra)]);

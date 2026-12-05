@@ -7,6 +7,10 @@ import {
   IsOptional,
   IsString,
   MinLength,
+  IsNumber,
+  Min,
+  Max,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { Role } from '@prisma/client';
@@ -45,6 +49,14 @@ export class UpdateUserDto {
   @IsOptional()
   @IsEnum(Role)
   role?: Role;
+
+  /** Skor System Usability Scale (0-100); null untuk mengosongkan. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  susScore?: number | null;
 }
 
 export class BulkImportResultDto {
