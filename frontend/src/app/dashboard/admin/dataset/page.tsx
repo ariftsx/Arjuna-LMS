@@ -37,15 +37,13 @@ import {
   Smile,
   Heart,
   Target,
-  BarChart3,
 } from "lucide-react";
 import { DonutChart, StatGauge } from "@/components/charts";
-import { AnalysisTab } from "@/components/dataset-analysis/AnalysisTab";
 
 export default function AdminDatasetPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"export" | "manage" | "analysis">("export");
+  const [activeTab, setActiveTab] = useState<"export" | "manage">("export");
   const [completeOnly, setCompleteOnly] = useState(false);
 
   useEffect(() => {
@@ -645,23 +643,11 @@ export default function AdminDatasetPage() {
             <Sliders className="h-4 w-4" />
             <span>Studio Manajemen & Anotasi Label</span>
           </button>
-
-          <button
-            onClick={() => setActiveTab("analysis")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === "analysis"
-                ? "bg-[#C9A05C] text-[#0A3266] shadow-md"
-                : "text-slate-600 dark:text-[#ebd09e]/80 hover:text-[#0A3266] dark:hover:text-[#FBF8F3]"
-            }`}
-          >
-            <BarChart3 className="h-4 w-4" />
-            <span>Analisis</span>
-          </button>
         </div>
 
         {/* Global Filter Mata Kuliah */}
         <div className="flex flex-wrap items-center gap-3">
-          {activeTab !== "manage" && (
+          {activeTab === "export" && (
             <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 dark:text-[#ebd09e]/85">
               <input
                 type="checkbox"
@@ -1218,10 +1204,6 @@ export default function AdminDatasetPage() {
       {/* ═══════════════════════════════════════════════════════════════════
           TAB 2: STUDIO MANAJEMEN & ANOTASI LABEL DATASET
       ═══════════════════════════════════════════════════════════════════ */}
-      {activeTab === "analysis" && (
-        <AnalysisTab courseId={selectedCourse || undefined} completeOnly={completeOnly} />
-      )}
-
       {activeTab === "manage" && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Controls Bar */}

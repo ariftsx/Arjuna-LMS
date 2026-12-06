@@ -34,6 +34,9 @@ import {
   HelpCircle,
   Video,
   MessageSquare,
+  BarChart3,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 interface NavGroup {
@@ -47,11 +50,46 @@ interface NavGroup {
   }[];
 }
 
+const SIDEBAR_STORAGE_KEY = "arjuna.sidebar.hidden";
+
+const ANALYSIS_NAV_ITEM = {
+  href: "/dashboard/analysis",
+  label: "Analisis Interaksi",
+  icon: BarChart3,
+  exact: false,
+  description: "Semantik, sentimen & kepuasan diskusi",
+};
+
 function AppShellInner({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Sidebar desktop bisa disembunyikan; pilihan disimpan di browser.
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+
+  useEffect(() => {
+    setSidebarHidden(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1");
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarHidden((prev) => {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
+
+  // Pintasan keyboard Ctrl/Cmd + B untuk sembunyikan/tampilkan sidebar desktop.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && window.innerWidth >= 1024) {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Notification Bell Dropdown state
   const [showNotifications, setShowNotifications] = useState(false);
@@ -108,6 +146,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
       }
     } else if (segments.includes("announcements")) {
       crumbs.push({ label: "Papan Pengumuman", href: "/dashboard/announcements" });
+    } else if (segments.includes("analysis")) {
+      crumbs.push({ label: "Analisis Interaksi", href: "/dashboard/analysis" });
     } else if (segments.includes("admin")) {
       if (segments.includes("users")) {
         crumbs.push({ label: "Administrasi", href: "/dashboard/admin/users" });
@@ -205,8 +245,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
             label: "Dataset & Anotasi AI",
             icon: Database,
             exact: false,
-            description: "Studio anotasi & ekspor dataset 15 kolom",
+            description: "Studio anotasi & ekspor dataset 21 kolom",
           },
+          ANALYSIS_NAV_ITEM,
         ],
       }
     );
@@ -282,6 +323,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
             description: "Siaran resmi akademik & informasi",
           },
         ],
+      },
+      {
+        groupTitle: "Riset ARJUNA-Net",
+        items: [ANALYSIS_NAV_ITEM],
       }
     );
   } else {
@@ -357,6 +402,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
             description: "Siaran informasi resmi perkuliahan",
           },
         ],
+      },
+      {
+        groupTitle: "Riset ARJUNA-Net",
+        items: [ANALYSIS_NAV_ITEM],
       }
     );
   }
@@ -405,7 +454,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
       {/* ═══ Sidebar Navigation (Desktop & Mobile Drawer) ═══ */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 flex w-72 flex-col border-r border-black/10 dark:border-[#C9A05C]/25 bg-white/90 dark:bg-[#061a3b]/92 backdrop-blur-2xl transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 flex w-72 flex-col border-r border-black/10 dark:border-[#C9A05C]/25 bg-white/90 dark:bg-[#061a3b]/92 backdrop-blur-2xl transition-transform duration-300 ${sidebarHidden ? "lg:-translate-x-full" : "lg:translate-x-0"} ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -540,11 +589,20 @@ function AppShellInner({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ═══ Main Content Area & Sticky Top Bar ═══ */}
-      <div className="flex-1 lg:ml-72 flex flex-col min-w-0">
+      <div className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ${sidebarHidden ? "lg:ml-0" : "lg:ml-72"}`}>
         {/* Desktop Sticky Header Bar (HCI Breadcrumbs & Notification Bell) */}
         <header className="hidden lg:flex sticky top-0 z-30 h-16 items-center justify-between border-b border-black/10 dark:border-[#C9A05C]/20 bg-white/75 dark:bg-[#061a3b]/75 px-8 backdrop-blur-xl">
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <button
+              onClick={toggleSidebar}
+              aria-label={sidebarHidden ? "Tampilkan sidebar" : "Sembunyikan sidebar"}
+              aria-pressed={sidebarHidden}
+              title={`${sidebarHidden ? "Tampilkan" : "Sembunyikan"} sidebar (Ctrl+B)`}
+              className="mr-1 flex h-9 w-9 items-center justify-center rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:text-[#0A3266] dark:hover:text-[#C9A05C] transition-colors"
+            >
+              {sidebarHidden ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
             <Home className="h-3.5 w-3.5 text-[#C9A05C]" />
             {breadcrumbs.map((crumb, idx) => (
               <span key={crumb.href} className="flex items-center gap-2">

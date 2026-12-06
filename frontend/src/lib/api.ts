@@ -369,7 +369,7 @@ export const datasets = {
     if (opts.courseId) params.append("courseId", opts.courseId);
     if (opts.completeOnly) params.append("completeOnly", "true");
     const qs = params.toString();
-    return request<DatasetAnalytics>(`/admin/dataset/analytics${qs ? `?${qs}` : ""}`, {
+    return request<DatasetAnalytics>(`/analytics${qs ? `?${qs}` : ""}`, {
       timeoutMs: 60000,
     });
   },

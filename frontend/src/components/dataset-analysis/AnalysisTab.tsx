@@ -12,7 +12,11 @@ import { ActualVsPredictedChart } from "./ActualVsPredictedChart";
 import { SatisfactionSankey } from "./SatisfactionSankey";
 import { ExperimentPanel } from "./ExperimentPanel";
 
-type ViewKey = "flow" | "profile" | "scatter" | "predicted" | "satisfaction" | "experiment";
+export type ViewKey = "flow" | "profile" | "scatter" | "predicted" | "satisfaction" | "experiment";
+
+export const ALL_VIEWS: ViewKey[] = ["flow", "profile", "scatter", "predicted", "satisfaction", "experiment"];
+/** Sub-tab yang boleh dilihat dosen & mahasiswa. */
+export const MEMBER_VIEWS: ViewKey[] = ["flow", "scatter", "predicted", "satisfaction"];
 
 const VIEWS: {
   key: ViewKey;
@@ -31,17 +35,26 @@ const VIEWS: {
 
 const STORAGE_KEY = "arjuna.analysis.view";
 
-function initialView(): ViewKey {
-  if (typeof window === "undefined") return "flow";
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-  return VIEWS.some((v) => v.key === saved) ? (saved as ViewKey) : "flow";
+function initialView(allowed: ViewKey[]): ViewKey {
+  if (typeof window === "undefined") return allowed[0];
+  const saved = window.localStorage.getItem(STORAGE_KEY) as ViewKey | null;
+  return saved && allowed.includes(saved) ? saved : allowed[0];
 }
 
-export function AnalysisTab({ courseId, completeOnly }: { courseId?: string; completeOnly: boolean }) {
+export function AnalysisTab({
+  courseId,
+  completeOnly,
+  allowedViews = ALL_VIEWS,
+}: {
+  courseId?: string;
+  completeOnly: boolean;
+  allowedViews?: ViewKey[];
+}) {
   const [data, setData] = useState<DatasetAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<ViewKey>(initialView);
+  const [view, setView] = useState<ViewKey>(() => initialView(allowedViews));
+  const views = VIEWS.filter((v) => allowedViews.includes(v.key));
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +87,7 @@ export function AnalysisTab({ courseId, completeOnly }: { courseId?: string; com
   }
   if (!data) return null;
 
-  const current = VIEWS.find((v) => v.key === view)!;
+  const current = views.find((v) => v.key === view) ?? views[0];
   const empty = data.totals.interactions === 0;
 
   return (
@@ -86,9 +99,9 @@ export function AnalysisTab({ courseId, completeOnly }: { courseId?: string; com
         aria-label="Visualisasi analisis"
         className="glass-panel flex gap-1.5 overflow-x-auto rounded-2xl p-1.5"
       >
-        {VIEWS.map((v) => {
+        {views.map((v) => {
           const Icon = v.icon;
-          const active = v.key === view;
+          const active = v.key === current.key;
           return (
             <button
               key={v.key}
@@ -115,19 +128,19 @@ export function AnalysisTab({ courseId, completeOnly }: { courseId?: string; com
         })}
       </div>
 
-      <div role="tabpanel" id="analysis-panel" aria-labelledby={`analysis-tab-${view}`} key={view} className="animate-in fade-in duration-200">
+      <div role="tabpanel" id="analysis-panel" aria-labelledby={`analysis-tab-${current.key}`} key={current.key} className="animate-in fade-in duration-200">
         {current.needsData && empty ? (
           <div className="glass-panel rounded-3xl p-10 text-center text-sm text-slate-500">
             Belum ada interaksi untuk filter ini.
           </div>
         ) : (
           <>
-            {view === "flow" && <SemanticFlowChart data={data} />}
-            {view === "profile" && <CourseProfileTable data={data} />}
-            {view === "scatter" && <SentimentEmotionScatter data={data} />}
-            {view === "predicted" && <ActualVsPredictedChart data={data} />}
-            {view === "satisfaction" && <SatisfactionSankey data={data} />}
-            {view === "experiment" && <ExperimentPanel />}
+            {current.key === "flow" && <SemanticFlowChart data={data} />}
+            {current.key === "profile" && <CourseProfileTable data={data} />}
+            {current.key === "scatter" && <SentimentEmotionScatter data={data} />}
+            {current.key === "predicted" && <ActualVsPredictedChart data={data} />}
+            {current.key === "satisfaction" && <SatisfactionSankey data={data} />}
+            {current.key === "experiment" && <ExperimentPanel />}
           </>
         )}
       </div>

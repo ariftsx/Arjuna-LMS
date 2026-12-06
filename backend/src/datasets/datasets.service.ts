@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { MessageType, LabelSource, DatasetRecord } from '@prisma/client';
+import { MessageType, LabelSource, DatasetRecord, Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma';
 import { CreateDatasetLabelDto, QueryDatasetExportDto } from './dto';
 import * as csv from 'fast-csv';
@@ -346,9 +346,19 @@ export class DatasetsService {
    * Seperti buildDatasetRows, tetapi menyertakan record dataset riset (jika ada) per baris.
    * Urutan: semua record import (urut rowIndex), lalu baris live dari traversal forum.
    */
-  async buildDatasetRowsWithMeta(query: QueryDatasetExportDto): Promise<DatasetRowItem[]> {
+  async buildDatasetRowsWithMeta(
+    query: QueryDatasetExportDto,
+    allowedCourseIds?: string[],
+  ): Promise<DatasetRowItem[]> {
     const where: any = {};
-    if (query.courseId) {
+    if (allowedCourseIds) {
+      // Dibatasi ke mata kuliah milik pengguna; filter courseId di luar daftar itu tidak mengembalikan apa pun.
+      where.courseId = query.courseId
+        ? allowedCourseIds.includes(query.courseId)
+          ? query.courseId
+          : { in: [] }
+        : { in: allowedCourseIds };
+    } else if (query.courseId) {
       where.courseId = query.courseId;
     }
 
@@ -848,6 +858,34 @@ export class DatasetsService {
   /** Analitik tab "Analisis" (port agregasi notebook ARJUNA-Net). */
   async getAnalytics(query: QueryDatasetExportDto): Promise<DatasetAnalytics> {
     return computeAnalytics(await this.buildDatasetRowsWithMeta(query));
+  }
+
+  /**
+   * Analitik untuk semua peran.
+   * - ADMIN: seluruh data.
+   * - LECTURER: hanya mata kuliah yang diampu. STUDENT: hanya mata kuliah yang diikuti.
+   * Non-admin tidak menerima profil per mata kuliah (tab itu khusus admin).
+   */
+  async getAnalyticsForUser(
+    user: { id: string; role: Role },
+    query: QueryDatasetExportDto,
+  ): Promise<DatasetAnalytics> {
+    if (user.role === Role.ADMIN) return this.getAnalytics(query);
+
+    const courses =
+      user.role === Role.LECTURER
+        ? await this.prisma.course.findMany({ where: { lecturerId: user.id }, select: { id: true } })
+        : (
+            await this.prisma.enrollment.findMany({ where: { studentId: user.id }, select: { courseId: true } })
+          ).map((e) => ({ id: e.courseId }));
+
+    const analytics = computeAnalytics(
+      await this.buildDatasetRowsWithMeta(
+        query,
+        courses.map((c) => c.id),
+      ),
+    );
+    return { ...analytics, courseProfile: [] };
   }
 
   /**
