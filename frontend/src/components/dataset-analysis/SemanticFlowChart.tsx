@@ -29,7 +29,7 @@ export function SemanticFlowChart({ data }: { data: DatasetAnalytics }) {
     <Panel
       title="Alur Semantik Interaksi: Q-A → A-F → F-R"
       subtitle="Pertanyaan Dosen → Jawaban Mahasiswa → Feedback Dosen → Reaksi Mahasiswa. Q-A & A-F dari dataset; F-R diestimasi model RandomForest (TF-IDF) seperti di notebook. High ≥ 0,75 · Moderate 0,60–0,75 · Low < 0,60."
-      badge="Notebook sel [20]"
+      badge="Alur Semantik Interaksi"
     >
       <FlowSankey nodes={nodes} links={links} total={data.totals.interactions} />
       <div className="mt-5 overflow-x-auto rounded-2xl border border-black/10 dark:border-[#C9A05C]/20">

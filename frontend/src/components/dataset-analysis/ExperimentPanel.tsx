@@ -60,8 +60,8 @@ export function ExperimentPanel() {
 
   return (
     <Panel
-      title="Hasil Eksperimen Model (dari notebook riset)"
-      subtitle="Angka statis hasil eksperimen ARJUNA-Net vs 7 baseline yang tercatat di notebook — bukan hasil olahan data live LMS."
+      title="Hasil Model ARJUNA-Net vs 7 baseline"
+      subtitle="Angka statis hasil eksperimen ARJUNA-Net vs 7 baseline"
       badge="Data statis notebook"
     >
       <div className="mb-4 flex flex-wrap gap-1.5">

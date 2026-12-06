@@ -19,8 +19,8 @@ export function ActualVsPredictedChart({ data }: { data: DatasetAnalytics }) {
   return (
     <Panel
       title="Actual vs Predicted Semantic Similarity"
-      subtitle={`Actual = rata-rata similarity Q-A, A-F, F-R (all-MiniLM-L6-v2); Predicted = regresi linier F-R dari Q-A & A-F. Mean Q-A ${fmt(a.meanQA)} · A-F ${fmt(a.meanAF)} · F-R ${fmt(a.meanFR)} · Actual ${fmt(a.meanActual)} · Predicted ${fmt(a.meanPredicted)}.`}
-      badge="Notebook sel [26]"
+      subtitle={`Actual = rata-rata similarity Q-A, A-F, F-R; Predicted = regresi linier F-R dari Q-A & A-F. Mean Q-A ${fmt(a.meanQA)} · A-F ${fmt(a.meanAF)} · F-R ${fmt(a.meanFR)} · Actual ${fmt(a.meanActual)} · Predicted ${fmt(a.meanPredicted)}.`}
+      badge="Actual vs Predicted Semantic Similarity"
     >
       <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2">
         {LEVELS.map((l) => (

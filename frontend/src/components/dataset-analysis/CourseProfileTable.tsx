@@ -11,7 +11,7 @@ export function CourseProfileTable({ data }: { data: DatasetAnalytics }) {
     <Panel
       title="Profil Semantik–Afektif per Mata Kuliah"
       subtitle="Dosen: level similarity Jawaban→Feedback; Mahasiswa: level similarity Pertanyaan→Jawaban (Sentence-BERT multilingual). Sentimen & emosi dari label dataset."
-      badge="Notebook sel [24]"
+      badge="Profil Semantik"
     >
       <div className="overflow-x-auto rounded-2xl border border-black/10 dark:border-[#C9A05C]/20">
         <table className="w-full min-w-[860px] text-xs text-slate-700 dark:text-slate-200">

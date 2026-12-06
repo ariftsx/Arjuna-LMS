@@ -40,8 +40,8 @@ export function SatisfactionSankey({ data }: { data: DatasetAnalytics }) {
   return (
     <Panel
       title="Pasangan Sentimen → Pola Relevansi → Indikasi Kepuasan"
-      subtitle={`Indikasi positif jika ≥ 4 dari 6 sinyal terpenuhi (sentimen mhs & dosen positif, emosi mhs & dosen Happiness, Q-A ≥ 0,75, A-F ≥ 0,75). Positif ${indication.positive} · Negatif ${indication.negative}. Label eksploratif berbasis aturan — bukan ukuran kepuasan tervalidasi.`}
-      badge="Notebook sel [34] · eksploratif"
+      subtitle={`Indikasi positif jika ≥ 4 dari 6 sinyal terpenuhi (sentimen mhs & dosen positif, emosi mhs & dosen Happiness, Q-A ≥ 0,75, A-F ≥ 0,75). Positif ${indication.positive} · Negatif ${indication.negative}.`}
+      badge="Eksploratif"
     >
       <FlowSankey nodes={flowNodes} links={links} total={total} height={340} />
     </Panel>

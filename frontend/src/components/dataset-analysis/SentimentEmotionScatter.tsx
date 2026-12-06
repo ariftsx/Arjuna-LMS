@@ -84,7 +84,7 @@ export function SentimentEmotionScatter({ data }: { data: DatasetAnalytics }) {
     <Panel
       title="Sentimen × Emosi per Mata Kuliah, Peran, dan Level Semantik"
       subtitle="Setiap titik = satu mata kuliah × peran × level semantik. Skor semantik dosen = Jawaban→Feedback; mahasiswa = rata-rata Pertanyaan→Jawaban dan Feedback→Reaksi (Sentence-BERT)."
-      badge="Notebook sel [23]"
+      badge="Sentimen × Emosi"
     >
       <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2">
         {(["Lecturer", "Student"] as Role[]).map((r) => (
