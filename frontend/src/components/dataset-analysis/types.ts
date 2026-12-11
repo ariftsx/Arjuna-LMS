@@ -78,3 +78,40 @@ export const ROLE_LABEL: Record<Role, string> = { Lecturer: "Dosen", Student: "M
 export const LEVEL_LABEL: Record<Level, string> = { High: "High (≥0,75)", Moderate: "Moderate (0,60–0,75)", Low: "Low (<0,60)" };
 
 export const fmt = (x: number, d = 4) => x.toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// Salinan bentuk respons GET /analytics/network (backend/src/datasets/network.ts).
+export type Perspective = "student" | "lecturer";
+export type Sentiment = "Positive" | "Negative";
+export type SusBucket = "high" | "low" | "none";
+export type EmotionCounts = Record<Emotion, number>;
+
+export interface NetworkSusGroup {
+  bucket: SusBucket;
+  count: number;
+  meanSus: number | null;
+  emotions: EmotionCounts;
+}
+export interface NetworkCourse {
+  courseCode: string;
+  courseName: string;
+  count: number;
+  meanSus: number | null;
+  emotions: EmotionCounts;
+  sus: NetworkSusGroup[];
+}
+export interface NetworkSentiment {
+  sentiment: Sentiment;
+  count: number;
+  meanSus: number | null;
+  emotions: EmotionCounts;
+  courses: NetworkCourse[];
+}
+export interface DatasetNetwork {
+  perspective: Perspective;
+  susThreshold: number;
+  total: number;
+  unlabeled: number;
+  imagesAvailable: boolean;
+  emotionImages: Record<Emotion, string | null>;
+  sentiments: NetworkSentiment[];
+}

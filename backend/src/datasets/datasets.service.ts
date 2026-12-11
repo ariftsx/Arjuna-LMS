@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { MessageType, LabelSource, DatasetRecord, Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma';
-import { CreateDatasetLabelDto, QueryDatasetExportDto } from './dto';
+import { CreateDatasetLabelDto, QueryDatasetExportDto, QueryDatasetNetworkDto } from './dto';
 import * as csv from 'fast-csv';
 import * as ExcelJS from 'exceljs';
 import { computeAnalytics, DatasetAnalytics } from './analytics';
+import { computeNetwork, DatasetNetwork } from './network';
+import { EmotionImagesService } from './emotion-images.service';
 
 export interface DatasetRow {
   Log: string;
@@ -101,7 +103,11 @@ export interface ComputedAutoLabels {
 
 @Injectable()
 export class DatasetsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Opsional agar skrip import / test lama tetap bisa `new DatasetsService(prisma)`.
+    @Optional() private readonly emotionImages: EmotionImagesService = new EmotionImagesService(),
+  ) {}
 
   /**
    * Helper to format readable log timestamps: YYYY-MM-DD HH:mm:ss
@@ -871,21 +877,43 @@ export class DatasetsService {
     query: QueryDatasetExportDto,
   ): Promise<DatasetAnalytics> {
     if (user.role === Role.ADMIN) return this.getAnalytics(query);
-
-    const courses =
-      user.role === Role.LECTURER
-        ? await this.prisma.course.findMany({ where: { lecturerId: user.id }, select: { id: true } })
-        : (
-            await this.prisma.enrollment.findMany({ where: { studentId: user.id }, select: { courseId: true } })
-          ).map((e) => ({ id: e.courseId }));
-
     const analytics = computeAnalytics(
-      await this.buildDatasetRowsWithMeta(
-        query,
-        courses.map((c) => c.id),
-      ),
+      await this.buildDatasetRowsWithMeta(query, await this.scopedCourseIds(user)),
     );
     return { ...analytics, courseProfile: [] };
+  }
+
+  /**
+   * Data tab "Network Graph": Mata Kuliah -> Sentimen -> Emosi -> baris (SUS + gambar emosi).
+   * Cakupan data sama seperti getAnalyticsForUser.
+   */
+  async getNetworkForUser(
+    user: { id: string; role: Role },
+    query: QueryDatasetNetworkDto,
+  ): Promise<DatasetNetwork> {
+    const items = await this.buildDatasetRowsWithMeta(
+      query,
+      user.role === Role.ADMIN ? undefined : await this.scopedCourseIds(user),
+    );
+    return computeNetwork(
+      items,
+      query.perspective ?? 'student',
+      (emotion, key) => this.emotionImages.pick(emotion, key),
+      this.emotionImages.available,
+    );
+  }
+
+  /** LECTURER: mata kuliah yang diampu. STUDENT: mata kuliah yang diikuti. */
+  private async scopedCourseIds(user: { id: string; role: Role }): Promise<string[]> {
+    if (user.role === Role.LECTURER) {
+      const courses = await this.prisma.course.findMany({ where: { lecturerId: user.id }, select: { id: true } });
+      return courses.map((c) => c.id);
+    }
+    const enrollments = await this.prisma.enrollment.findMany({
+      where: { studentId: user.id },
+      select: { courseId: true },
+    });
+    return enrollments.map((e) => e.courseId);
   }
 
   /**

@@ -61,3 +61,7 @@ Thumbs.db
 *.swp
 # Documentation drafts & review logs
 docs/
+
+# Thumbnail emosi (wajah partisipan riset) — jangan di-commit
+backend/storage/
+.playwright-mcp/

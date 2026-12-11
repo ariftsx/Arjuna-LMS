@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { ChartScatter, FlaskConical, RefreshCw, Smile, Table2, TrendingUp, Workflow } from "lucide-react";
+import { ChartScatter, FlaskConical, Network, RefreshCw, Smile, Table2, TrendingUp, Workflow } from "lucide-react";
 import { datasets as datasetsApi } from "@/lib/api";
 import type { DatasetAnalytics } from "./types";
 import { SummaryCards } from "./SummaryCards";
@@ -11,10 +11,11 @@ import { SentimentEmotionScatter } from "./SentimentEmotionScatter";
 import { ActualVsPredictedChart } from "./ActualVsPredictedChart";
 import { SatisfactionSankey } from "./SatisfactionSankey";
 import { ExperimentPanel } from "./ExperimentPanel";
+import { NetworkGraph } from "./NetworkGraph";
 
-export type ViewKey = "flow" | "profile" | "scatter" | "predicted" | "satisfaction" | "experiment";
+export type ViewKey = "flow" | "profile" | "scatter" | "predicted" | "satisfaction" | "network" | "experiment";
 
-export const ALL_VIEWS: ViewKey[] = ["flow", "profile", "scatter", "predicted", "satisfaction", "experiment"];
+export const ALL_VIEWS: ViewKey[] = ["flow", "profile", "scatter", "predicted", "satisfaction", "network", "experiment"];
 /** Sub-tab yang boleh dilihat dosen & mahasiswa. */
 export const MEMBER_VIEWS: ViewKey[] = ["flow", "scatter", "predicted", "satisfaction"];
 
@@ -30,6 +31,7 @@ const VIEWS: {
   { key: "scatter", label: "Sentimen × Emosi", hint: "Per mata kuliah & peran", icon: ChartScatter, needsData: true },
   { key: "predicted", label: "Actual vs Predicted", hint: "Regresi similarity", icon: TrendingUp, needsData: true },
   { key: "satisfaction", label: "Indikasi Kepuasan", hint: "Sentimen → relevansi", icon: Smile, needsData: true },
+  { key: "network", label: "Network Graph", hint: "MK → sentimen → emosi", icon: Network, needsData: true },
   { key: "experiment", label: "Hasil Eksperimen", hint: "Model ARJUNA-Net", icon: FlaskConical, needsData: false },
 ];
 
@@ -140,6 +142,7 @@ export function AnalysisTab({
             {current.key === "scatter" && <SentimentEmotionScatter data={data} />}
             {current.key === "predicted" && <ActualVsPredictedChart data={data} />}
             {current.key === "satisfaction" && <SatisfactionSankey data={data} />}
+            {current.key === "network" && <NetworkGraph courseId={courseId} completeOnly={completeOnly} />}
             {current.key === "experiment" && <ExperimentPanel />}
           </>
         )}

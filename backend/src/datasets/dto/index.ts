@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsString,
   IsEnum,
+  IsIn,
   Min,
   Max,
 } from 'class-validator';
@@ -73,4 +74,11 @@ export class QueryDatasetExportDto {
   })
   @IsBoolean()
   completeOnly?: boolean;
+}
+
+/** Query tab Network Graph: filter analitik + sudut pandang (mahasiswa/dosen). */
+export class QueryDatasetNetworkDto extends QueryDatasetExportDto {
+  @IsOptional()
+  @IsIn(['student', 'lecturer'])
+  perspective?: 'student' | 'lecturer';
 }
